@@ -1,76 +1,46 @@
-"""
-AWS Lambda Handler - Hello World
-Minimal Lambda function with structured logging
-"""
-
-import json
-import logging
+from fastapi import FastAPI
+from mangum import Mangum
 from datetime import datetime
+import logging
+import os
 
-# Configure structured logging
+# Set up logging
 logger = logging.getLogger()
 logger.setLevel(logging.INFO)
 
+# Create FastAPI app
+app = FastAPI(
+    title="Lambda FastAPI with Mangum",
+    description="Serverless API running on AWS Lambda Container",
+    version="1.0.0"
+)
 
-def lambda_handler(event, context):
-    """
-    Main Lambda handler function
-    
-    Args:
-        event: Lambda event object
-        context: Lambda context object
-        
-    Returns:
-        dict: Response with statusCode and body
-    """
-    
-    # Log the incoming event
-    logger.info(json.dumps({
-        "message": "Lambda invoked",
+@app.get("/")
+def read_root():
+    """Root endpoint for health check or greeting"""
+    return {
+        "message": "Hello from FastAPI on Lambda!",
         "timestamp": datetime.utcnow().isoformat(),
-        "request_id": context.aws_request_id,
-        "function_arn": context.invoked_function_arn,
-        "memory_limit_mb": context.memory_limit_in_mb,
-        "remaining_time_ms": context.get_remaining_time_in_millis()
-    }))
-    
-    # Process the event
-    try:
-        response_body = {
-            "message": "Hello World from AWS Lambda!",
-            "timestamp": datetime.utcnow().isoformat(),
-            "request_id": context.aws_request_id,
-            "event": event
-        }
-        
-        logger.info(json.dumps({
-            "message": "Lambda execution successful",
-            "request_id": context.aws_request_id
-        }))
-        
-        return {
-            "statusCode": 200,
-            "headers": {
-                "Content-Type": "application/json"
-            },
-            "body": json.dumps(response_body)
-        }
-        
-    except Exception as e:
-        logger.error(json.dumps({
-            "message": "Lambda execution failed",
-            "error": str(e),
-            "request_id": context.aws_request_id
-        }))
-        
-        return {
-            "statusCode": 500,
-            "headers": {
-                "Content-Type": "application/json"
-            },
-            "body": json.dumps({
-                "message": "Internal server error",
-                "error": str(e),
-                "request_id": context.aws_request_id
-            })
-        }
+        "runtime": "Python 3.12 (Container Image)"
+    }
+
+@app.get("/hello/{name}")
+def read_item(name: str):
+    """Example dynamic route"""
+    return {
+        "message": f"Hello, {name}!",
+        "timestamp": datetime.utcnow().isoformat()
+    }
+
+@app.get("/info")
+def get_info():
+    """Returns environment info"""
+    return {
+        "aws_region": os.environ.get("AWS_REGION", "local"),
+        "function_name": os.environ.get("AWS_LAMBDA_FUNCTION_NAME", "local"),
+        "log_group": os.environ.get("AWS_LAMBDA_LOG_GROUP_NAME", "local")
+    }
+
+# Wrap FastAPI app with Mangum for Lambda support
+# 'handler' is what Lambda calls
+lambda_handler = Mangum(app, lifespan="off")

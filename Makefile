@@ -78,22 +78,21 @@ deploy: init validate fmt
 	cd terraform && terraform apply -auto-approve
 	@echo "Deployment complete!"
 
-# Test Lambda function
+# Test Lambda function (using Function URL for FastAPI)
 test:
-	@echo "Testing Lambda function..."
+	@echo "Testing FastAPI on Lambda via Function URL..."
 	@cd terraform && \
-	FUNCTION_NAME=$$(terraform output -raw lambda_function_name 2>/dev/null || echo "hello-world-lambda") && \
-	AWS_REGION=$$(terraform output -raw aws_region 2>/dev/null || echo "us-east-1") && \
-	aws lambda invoke \
-		--function-name $$FUNCTION_NAME \
-		--region $$AWS_REGION \
-		--log-type Tail \
-		--query 'LogResult' \
-		--output text \
-		response.json | base64 --decode && \
-	echo "" && \
-	echo "Response:" && \
-	cat response.json | jq '.' 2>/dev/null || cat response.json
+	URL=$$(terraform output -raw lambda_function_url 2>/dev/null) && \
+	echo "Requesting $$URL" && \
+	curl -s $$URL | jq '.' || curl -s $$URL
+	@echo ""
+	@echo "Try also: make test-hello NAME=YourName"
+
+test-hello:
+	@cd terraform && \
+	URL=$$(terraform output -raw lambda_function_url 2>/dev/null) && \
+	curl -s "$$URL/hello/$(NAME)" | jq '.' || curl -s "$$URL/hello/$(NAME)"
+	@echo ""
 
 # Tail logs
 logs:

@@ -1,0 +1,4 @@
+fastapi
+mangum
+# langgraph  # Uncomment later when you want to add LangGraph
+# langchain-openai

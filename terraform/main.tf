@@ -67,8 +67,8 @@ resource "aws_lambda_function" "hello_world" {
   package_type  = "Image"
   image_uri     = var.image_uri != "" ? var.image_uri : "${aws_ecr_repository.lambda_repo.repository_url}:latest"
 
-  timeout     = var.timeout
-  memory_size = var.memory_size
+  timeout     = 60  # Increased for FastAPI/LangGraph
+  memory_size = 512 # Increased for better performance
 
   environment {
     variables = {
@@ -78,6 +78,22 @@ resource "aws_lambda_function" "hello_world" {
 
   depends_on = [aws_iam_role_policy_attachment.lambda_basic_execution]
 }
+
+# Add Lambda Function URL (Public Access for dev)
+resource "aws_lambda_function_url" "lambda_url" {
+  function_name      = aws_lambda_function.hello_world.function_name
+  authorization_type = "NONE" # Publicly accessible for development
+
+  cors {
+    allow_credentials = true
+    allow_origins     = ["*"]
+    allow_methods     = ["*"]
+    allow_headers     = ["date", "keep-alive"]
+    expose_headers    = ["keep-alive", "date"]
+    max_age           = 86400
+  }
+}
+
 
 # CloudWatch Log Group (explicit creation for better control)
 resource "aws_cloudwatch_log_group" "lambda_logs" {

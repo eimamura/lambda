@@ -8,6 +8,11 @@ output "lambda_function_arn" {
   value       = aws_lambda_function.hello_world.arn
 }
 
+output "lambda_function_url" {
+  description = "Public URL of the Lambda function"
+  value       = aws_lambda_function_url.lambda_url.function_url
+}
+
 output "lambda_role_arn" {
   description = "ARN of the Lambda IAM role"
   value       = aws_iam_role.lambda_role.arn
